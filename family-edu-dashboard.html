@@ -1,0 +1,689 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>小星星成长协同面板</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif; background:#f5f6fa; color:#334155; }
+
+  .header { background:linear-gradient(135deg,#5b58e6,#8b5cf6); color:#fff; padding:16px 24px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; }
+  .header h1 { font-size:20px; }
+  .header sub { font-size:11px; opacity:.8; display:block; margin-top:2px; }
+
+  .stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(100px,1fr)); gap:8px; padding:14px 24px; }
+  .st { background:#fff; border-radius:8px; padding:12px; text-align:center; box-shadow:0 1px 2px rgba(0,0,0,.04); }
+  .st .n { font-size:22px; font-weight:700; }
+  .st .l { font-size:10px; color:#94a3b8; }
+
+  .tabs { display:flex; padding:0 24px; background:#fff; border-bottom:1px solid #e2e8f0; overflow-x:auto; }
+  .tab { padding:10px 16px; cursor:pointer; font-size:13px; color:#94a3b8; border-bottom:2px solid transparent; white-space:nowrap; user-select:none; }
+  .tab.on { color:#5b58e6; border-bottom-color:#5b58e6; font-weight:600; }
+
+  .wrap { padding:16px 24px; }
+  .page { display:none; }
+  .page.on { display:block; }
+
+  .card { background:#fff; border-radius:10px; padding:16px; margin-bottom:12px; box-shadow:0 1px 2px rgba(0,0,0,.04); }
+  .card h3 { font-size:14px; margin-bottom:10px; }
+
+  .row { display:flex; gap:6px; flex-wrap:wrap; align-items:flex-end; margin-bottom:8px; }
+  .fg { display:flex; flex-direction:column; gap:2px; }
+  .fg label { font-size:10px; color:#94a3b8; font-weight:500; }
+  .fg input,.fg select,.fg textarea { padding:6px 8px; border:1px solid #e2e8f0; border-radius:5px; font-size:12px; outline:none; font-family:inherit; }
+  .fg input:focus,.fg select:focus,.fg textarea:focus { border-color:#5b58e6; }
+
+  .btn { padding:6px 12px; border-radius:5px; border:none; cursor:pointer; font-size:11px; font-weight:500; }
+  .btn-pri { background:#5b58e6; color:#fff; }
+  .btn-mom { background:#e8788a; color:#fff; }
+  .btn-dad { background:#3b82f6; color:#fff; }
+  .btn-ok { background:#10b981; color:#fff; }
+  .btn-del { background:#fff; color:#ef4444; border:1px solid #fecaca; }
+  .btn-out { background:#fff; color:#334155; border:1px solid #e2e8f0; }
+
+  .subj-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(280px,1fr)); gap:10px; }
+  .subj { background:#fff; border-radius:10px; overflow:hidden; box-shadow:0 1px 2px rgba(0,0,0,.04); }
+  .subj-head { padding:10px 14px; color:#fff; font-weight:600; font-size:13px; display:flex; justify-content:space-between; }
+  .subj-head.hw { background:#f97316; }
+  .subj-head.ac { background:#6366f1; }
+  .subj-head.sp { background:#10b981; }
+  .subj-head.ar { background:#f59e0b; }
+  .subj-body { padding:6px 14px; }
+  .task { display:flex; justify-content:space-between; align-items:center; padding:7px 0; border-bottom:1px solid #f1f5f9; gap:6px; font-size:12px; }
+  .task:last-child { border:0; }
+  .task .info { flex:1; min-width:0; }
+  .task .name { font-weight:500; }
+  .task .meta { font-size:10px; color:#94a3b8; }
+  .task .act { display:flex; gap:3px; flex-shrink:0; }
+  .task.dad { background:#eff6ff; margin:0 -14px; padding-left:14px; padding-right:14px; }
+
+  .badge { display:inline-block; padding:1px 6px; border-radius:8px; font-size:9px; font-weight:600; }
+  .b-mom { background:#fef0f3; color:#e8788a; }
+  .b-dad { background:#eff6ff; color:#3b82f6; }
+  .b-ok { background:#d1fae5; color:#059669; }
+  .b-wait { background:#fef3c7; color:#d97706; }
+
+  .bar { height:4px; background:#e2e8f0; border-radius:2px; overflow:hidden; }
+  .bar-fill { height:100%; background:#10b981; }
+
+  .obs-card { background:#fff; border-radius:10px; overflow:hidden; box-shadow:0 1px 2px rgba(0,0,0,.04); margin-bottom:10px; }
+  .obs-card.pending { border:1px solid #fcd34d; }
+  .obs-head { padding:10px 14px; display:flex; justify-content:space-between; border-bottom:1px solid #f1f5f9; font-size:12px; }
+  .obs-body { padding:10px 14px; }
+  .obs-body .fld { margin-bottom:6px; }
+  .obs-body .fld label { font-size:9px; color:#94a3b8; font-weight:600; }
+  .obs-body .fld p { font-size:12px; margin-top:1px; }
+  .obs-q { background:#fef3c7; padding:8px 10px; border-radius:6px; margin-top:6px; }
+  .obs-q label { color:#d97706; font-size:9px; font-weight:600; }
+  .obs-q p { color:#92400e; font-size:12px; font-weight:500; }
+  .obs-a { background:#eff6ff; padding:10px 14px; border-left:3px solid #3b82f6; margin-top:6px; border-radius:0 6px 6px 0; }
+  .obs-a label { color:#3b82f6; font-size:9px; font-weight:700; }
+  .obs-a p { font-size:12px; }
+  .obs-ft { padding:8px 14px; border-top:1px solid #f1f5f9; display:flex; gap:6px; }
+  .obs-ft input { flex:1; padding:5px 8px; border:1px solid #e2e8f0; border-radius:4px; font-size:11px; }
+
+  table { width:100%; border-collapse:collapse; font-size:11px; }
+  table th, table td { padding:6px; text-align:center; border-bottom:1px solid #f1f5f9; }
+  table th { background:#f8f9fb; font-weight:600; }
+  table td:first-child { text-align:left; font-weight:500; }
+
+  .timeline { list-style:none; }
+  .timeline li { padding:6px 0 6px 18px; border-left:2px solid #e2e8f0; margin-left:6px; position:relative; font-size:11px; }
+  .timeline li::before { content:""; position:absolute; left:-4px; top:9px; width:7px; height:7px; border-radius:50%; background:#e2e8f0; }
+  .timeline li.by-mom::before { background:#e8788a; }
+  .timeline li.by-dad::before { background:#3b82f6; }
+  .timeline .ts { font-size:9px; color:#94a3b8; }
+
+  .modal { display:none; position:fixed; top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.4); z-index:100; justify-content:center; align-items:center; }
+  .modal.show { display:flex; }
+  .modal-inner { background:#fff; border-radius:12px; padding:24px; max-width:500px; width:90%; }
+  .modal-inner h2 { margin-bottom:12px; }
+  .modal-inner textarea { width:100%; height:80px; padding:8px; border:1px solid #e2e8f0; border-radius:6px; font-size:11px; font-family:monospace; margin:6px 0; }
+
+  .empty { text-align:center; color:#94a3b8; padding:40px; }
+  .tag { display:inline-block; padding:1px 5px; border-radius:8px; font-size:9px; background:#f1f5f9; color:#64748b; }
+
+  @media(max-width:600px){ .wrap{padding:10px 12px} .subj-grid{grid-template-columns:1fr} }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div><h1>小星星成长协同面板</h1><sub>一年级 · 女儿7岁 | 妈妈在身边 | 爸爸异地远程 | 云端共享</sub></div>
+  <button class="btn btn-pri" onclick="openSync()" style="font-size:11px;">数据同步</button>
+</div>
+
+<div class="stats" id="stats"></div>
+
+<div class="tabs" id="tabs"></div>
+
+<div class="wrap" id="pages"></div>
+
+<!-- SYNC MODAL -->
+<div class="modal" id="syncModal">
+  <div class="modal-inner">
+    <h2>云端数据同步</h2>
+    <p style="font-size:12px;color:#94a3b8;margin-bottom:10px;">一方点"生成同步码"复制发给对方对方粘贴后点"导入"</p>
+    <b style="font-size:12px;">导出</b>
+    <button class="btn btn-pri" onclick="exportSync()" style="margin-left:8px;">生成同步码</button>
+    <textarea id="syncOut" readonly placeholder="生成的同步码将显示在这里..."></textarea>
+    <b style="font-size:12px;">导入</b>
+    <textarea id="syncIn" placeholder="粘贴对方分享的同步码..."></textarea>
+    <div id="syncMsg" style="font-size:11px;margin:6px 0;"></div>
+    <button class="btn btn-ok" onclick="importSync()">导入同步码</button>
+    <button class="btn btn-out" onclick="closeSync()" style="margin-left:6px;">关闭</button>
+  </div>
+</div>
+
+<script>
+// =============================================
+// DATA
+// =============================================
+var CAT = {
+  '学校作业':{type:'hw',emoji:'📝'},
+  '语文课外':{type:'ac',emoji:'📖'},
+  '数学课外':{type:'ac',emoji:'🔢'},
+  '英语课外':{type:'ac',emoji:'🌍'},
+  '体育锻炼':{type:'sp',emoji:'⚽'},
+  '中国舞':{type:'ar',emoji:'💃'},
+  '综合':{type:'ac',emoji:'📋'}
+};
+var CATS = ['学校作业','语文课外','数学课外','英语课外','体育锻炼','中国舞','综合'];
+var VER = '5.0';
+
+var td = new Date();
+var TODAY = td.getFullYear()+'-'+String(td.getMonth()+1).padStart(2,'0')+'-'+String(td.getDate()).padStart(2,'0');
+function TS(){ var d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'); }
+
+var TASKS = [
+  {id:1,name:'学校语文作业',cat:'学校作业',diff:1,role:'妈妈',freq:'每日',done:false,who:null,remote:'线下'},
+  {id:2,name:'学校数学作业',cat:'学校作业',diff:1,role:'妈妈',freq:'每日',done:false,who:null,remote:'线下'},
+  {id:3,name:'课外阅读打卡',cat:'语文课外',diff:2,role:'妈妈',freq:'每日',done:false,who:null,remote:'异步'},
+  {id:4,name:'RAZ分级阅读1本',cat:'英语课外',diff:3,role:'双方',freq:'每日',done:false,who:null,remote:'异步'},
+  {id:5,name:'数学课外练习册',cat:'数学课外',diff:3,role:'爸爸',freq:'每周',done:false,who:null,remote:'视频'},
+  {id:6,name:'数学思维拓展(视频辅导)',cat:'数学课外',diff:4,role:'爸爸',freq:'每周',done:false,who:null,remote:'视频'},
+  {id:7,name:'体育锻炼-跳绳+体能',cat:'体育锻炼',diff:2,role:'妈妈',freq:'每日',done:false,who:null,remote:'线下'},
+  {id:8,name:'体育锻炼-周末户外',cat:'体育锻炼',diff:3,role:'爸爸',freq:'每周',done:false,who:null,remote:'视频'},
+  {id:9,name:'中国舞基本功',cat:'中国舞',diff:2,role:'妈妈',freq:'每日',done:false,who:null,remote:'线下'},
+  {id:10,name:'学校作业检查签字',cat:'学校作业',diff:1,role:'妈妈',freq:'每日',done:true,who:'妈妈',remote:'线下'}
+];
+var OBS = [
+  {id:1,date:TODAY,mood:'😊',title:'日常记录',study:'学校作业独立完成，数学课外第3单元正确率90%',emotion:'放学主动聊学校的事，心情好',body:'跳绳200个，9点入睡',question:'数学课外应用题不理解"比较多少"概念，爸爸有什么小游戏推荐？',urgent:'mid',advice:'',done:false}
+];
+var LOG = [];
+var MSG = [];
+var nextTid = 11;
+var nextOid = 2;
+var obsFilter = 'all';
+
+// Load from localStorage
+(function(){
+  var savedVer = localStorage.getItem('fv');
+  var needReset = savedVer !== VER;
+  if (!needReset) {
+    try {
+      var t = JSON.parse(localStorage.getItem('ft')||'null');
+      var o = JSON.parse(localStorage.getItem('fo')||'null');
+      var l = JSON.parse(localStorage.getItem('fl')||'null');
+      var m = JSON.parse(localStorage.getItem('fm')||'null');
+      if (t && t.length) TASKS = t;
+      if (o && o.length) OBS = o;
+      if (l && l.length) LOG = l;
+      if (m && m.length) MSG = m;
+      TASKS = TASKS.filter(function(x){ return CAT[x.cat]; });
+      nextTid = Math.max.apply(null, TASKS.map(function(x){return x.id;})) + 1;
+      nextOid = Math.max.apply(null, OBS.map(function(x){return x.id;})) + 1;
+    } catch(e) { needReset = true; }
+  }
+  if (needReset) {
+    localStorage.clear();
+    localStorage.setItem('fv', VER);
+  }
+})();
+
+function saveAll() {
+  localStorage.setItem('ft', JSON.stringify(TASKS));
+  localStorage.setItem('fo', JSON.stringify(OBS));
+  localStorage.setItem('fl', JSON.stringify(LOG));
+  localStorage.setItem('fm', JSON.stringify(MSG));
+  localStorage.setItem('fv', VER);
+}
+
+function escapeHtml(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+// =============================================
+// STATS
+// =============================================
+function renderStats() {
+  var total = TASKS.length;
+  var done = TASKS.filter(function(x){return x.done;}).length;
+  var mom = TASKS.filter(function(x){return x.who==='妈妈';}).length;
+  var dad = TASKS.filter(function(x){return x.who==='爸爸';}).length;
+  var un = OBS.filter(function(x){return !x.done && x.question;}).length;
+  var h = '<div class="st"><div class="n" style="color:#5b58e6">'+total+'</div><div class="l">总任务</div></div>';
+  h += '<div class="st"><div class="n" style="color:#e8788a">'+mom+'</div><div class="l">妈妈认领</div></div>';
+  h += '<div class="st"><div class="n" style="color:#3b82f6">'+dad+'</div><div class="l">爸爸认领</div></div>';
+  h += '<div class="st"><div class="n" style="color:#10b981">'+done+'</div><div class="l">已完成</div></div>';
+  h += '<div class="st"><div class="n" style="color:#f59e0b">'+(total-done)+'</div><div class="l">待完成</div></div>';
+  h += '<div class="st"><div class="n" style="color:#f59e0b">'+un+'</div><div class="l">待爸爸回复</div></div>';
+  document.getElementById('stats').innerHTML = h;
+}
+
+// =============================================
+// TASK BADGE
+// =============================================
+function roleBadge(role, who, remote) {
+  if (who) return '<span class="badge b-'+(who==='妈妈'?'mom':'dad')+'">'+who+'</span>';
+  var h = '';
+  if (role === '双方') h += '<span class="badge b-ok">双方均可</span>';
+  else h += '<span class="badge b-'+(role==='爸爸'?'dad':'mom')+'">建议'+role+'</span>';
+  if (remote && remote !== '线下') h += ' <span class="tag">'+remote+'</span>';
+  return h;
+}
+
+// =============================================
+// RENDER TASKS PAGE
+// =============================================
+function renderTasksPage() {
+  var groups = {};
+  TASKS.forEach(function(t){
+    if (!groups[t.cat]) groups[t.cat] = [];
+    groups[t.cat].push(t);
+  });
+
+  var html = '';
+
+  // Add task form
+  html += '<div class="card"><h3>➕ 新建任务</h3>';
+  html += '<div class="row">';
+  html += '<div class="fg" style="flex:2;min-width:120px"><label>任务名称</label><input id="ntn" placeholder="例：数学课外第3单元"></div>';
+  html += '<div class="fg" style="flex:1;min-width:80px"><label>分类</label><select id="ntc">';
+  CATS.forEach(function(c){ html += '<option value="'+c+'">'+CAT[c].emoji+' '+c+'</option>'; });
+  html += '</select></div>';
+  html += '<div class="fg" style="flex:0.5;min-width:60px"><label>难度</label><select id="ntd"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option></select></div>';
+  html += '<div class="fg" style="flex:0.8;min-width:80px"><label>建议负责</label><select id="ntr"><option value="爸爸">爸爸</option><option value="妈妈">妈妈</option><option value="双方">双方均可</option></select></div>';
+  html += '<div class="fg" style="flex:0.7;min-width:70px"><label>频次</label><select id="ntf"><option value="每日">每日</option><option value="每周">每周</option><option value="单次">单次</option></select></div>';
+  html += '<div class="fg" style="flex:0.7;min-width:70px"><label>远程方式</label><select id="ntm"><option value="线下">线下</option><option value="视频">视频</option><option value="语音">语音</option><option value="异步">异步</option></select></div>';
+  html += '<button class="btn btn-pri" style="height:34px" onclick="addTask()">添加</button>';
+  html += '</div></div>';
+
+  // Task cards grid
+  html += '<div class="subj-grid">';
+
+  CATS.forEach(function(cat){
+    if (!groups[cat]) return;
+    var items = groups[cat];
+    var info = CAT[cat];
+    var doneCnt = items.filter(function(x){return x.done;}).length;
+    var pct = items.length ? Math.round(doneCnt/items.length*100) : 0;
+
+    html += '<div class="subj">';
+    html += '<div class="subj-head '+info.type+'"><span>'+info.emoji+' '+cat+'</span><span style="font-size:10px">'+doneCnt+'/'+items.length+'</span></div>';
+    html += '<div class="bar"><div class="bar-fill" style="width:'+pct+'%"></div></div>';
+    html += '<div class="subj-body">';
+
+    items.forEach(function(t){
+      var isDad = t.role === '爸爸' && t.remote !== '线下';
+      html += '<div class="task'+(isDad?' dad':'')+'">';
+      html += '<div class="info"><div class="name">'+(t.done?'✅ ':' ')+t.name+' '+(t.done?'<span class="badge b-ok">✓</span>':'<span class="badge b-wait">⏳</span>')+'</div>';
+      html += '<div class="meta">难度'+'⭐'.repeat(t.diff)+' · '+t.freq+' · '+roleBadge(t.role,t.who,t.remote)+'</div></div>';
+      html += '<div class="act">';
+      if (!t.done && !t.who) {
+        html += '<button class="btn btn-mom" style="font-size:10px" onclick="claim('+t.id+',\'妈妈\')">领</button>';
+        html += '<button class="btn btn-dad" style="font-size:10px" onclick="claim('+t.id+',\'爸爸\')">'+(t.remote==='视频'?'视频领':'远程领')+'</button>';
+      }
+      if (!t.done && t.who) {
+        html += '<button class="btn btn-ok" style="font-size:10px" onclick="doneTask('+t.id+')">完成</button>';
+        if (t.who === '爸爸') html += '<button class="btn btn-out" style="font-size:10px" onclick="videoCall('+t.id+')">视频</button>';
+      }
+      if (t.done) {
+        html += '<button class="btn btn-out" style="font-size:10px" onclick="reopenTask('+t.id+')">重开</button>';
+      }
+      html += '<button class="btn btn-del" style="font-size:10px" onclick="delTask('+t.id+')">x</button>';
+      html += '</div></div>';
+    });
+
+    html += '</div></div>';
+  });
+
+  html += '</div>';
+
+  document.getElementById('page-tasks').innerHTML = html;
+}
+
+// =============================================
+// RENDER OBS PAGE (includes form)
+// =============================================
+function renderObsPage() {
+  var html = '';
+
+  // Add observation form
+  html += '<div class="card"><h3>妈妈记录 — 女儿今日表现</h3>';
+  html += '<div class="row">';
+  html += '<div class="fg" style="flex:0.7;min-width:80px"><label>日期</label><input type="date" id="odate" value="'+TODAY+'"></div>';
+  html += '<div class="fg" style="flex:0.5;min-width:60px"><label>心情</label><select id="omood"><option value="😄">开心</option><option value="😊">不错</option><option value="😐">一般</option><option value="😢">低落</option><option value="😤">有情绪</option></select></div>';
+  html += '<div class="fg" style="flex:2;min-width:140px"><label>标题</label><input id="otitle" placeholder="例：今天学校作业完成情况"></div>';
+  html += '<button class="btn btn-mom" style="height:34px" onclick="addObs()">记录</button>';
+  html += '</div>';
+  html += '<div class="row">';
+  html += '<div class="fg" style="flex:1;min-width:150px"><label>学校作业+课外学习</label><textarea id="ostudy" rows="2" placeholder="例：学校作业独立完成，数学课外第3单元正确率90%"></textarea></div>';
+  html += '<div class="fg" style="flex:1;min-width:150px"><label>情绪与社交</label><textarea id="oemotion" rows="2" placeholder="例：放学主动聊学校的事..."></textarea></div>';
+  html += '<div class="fg" style="flex:1;min-width:150px"><label>身体与习惯</label><textarea id="obody" rows="2" placeholder="例：跳绳200个，9点入睡..."></textarea></div>';
+  html += '</div>';
+  html += '<div class="row">';
+  html += '<div class="fg" style="flex:2;min-width:150px"><label>需要爸爸帮忙的问题</label><input id="oquestion" placeholder="例：数学课外应用题不理解概念，爸爸有什么好方法？"></div>';
+  html += '<div class="fg" style="flex:0.5;min-width:55px"><label>紧急度</label><select id="ourgent"><option value="low">不急</option><option value="mid" selected>本周内</option><option value="high">尽快</option></select></div>';
+  html += '</div></div>';
+
+  // Filter buttons
+  html += '<div class="row" style="margin-bottom:10px">';
+  html += '<button class="btn '+(obsFilter==='all'?'btn-pri':'btn-out')+'" onclick="setObsFilter(\'all\')">全部</button>';
+  html += '<button class="btn '+(obsFilter==='unresolved'?'btn-pri':'btn-out')+'" onclick="setObsFilter(\'unresolved\')">待爸爸回复</button>';
+  html += '<button class="btn '+(obsFilter==='resolved'?'btn-pri':'btn-out')+'" onclick="setObsFilter(\'resolved\')">已回复</button>';
+  html += '</div>';
+
+  // Filter observations
+  var filtered = OBS;
+  if (obsFilter === 'unresolved') filtered = OBS.filter(function(o){ return !o.done && o.question; });
+  else if (obsFilter === 'resolved') filtered = OBS.filter(function(o){ return o.done; });
+
+  if (filtered.length === 0) {
+    html += '<div class="card"><div class="empty">暂无记录。妈妈在上方记录女儿每日表现，爸爸远程查看并回复建议。</div></div>';
+  } else {
+    filtered.forEach(function(o){
+      html += '<div class="obs-card'+(o.question && !o.done?' pending':'')+'">';
+      html += '<div class="obs-head"><div><span>'+o.date+'</span>'+(!o.done&&o.question?' <span class="badge b-wait">待爸爸回复</span>':'')+(o.done&&o.question?' <span class="badge b-ok">已回复</span>':'')+(o.urgent==='high'?' <span style="background:#fee2e2;color:#dc2626;padding:1px 6px;border-radius:8px;font-size:9px;">紧急</span>':'')+'</div><span style="font-size:18px">'+o.mood+'</span></div>';
+      html += '<div class="obs-body">';
+      html += '<div class="fld"><label>学校作业 + 课外学习</label><p>'+escapeHtml(o.study||'—')+'</p></div>';
+      html += '<div class="fld"><label>情绪与社交</label><p>'+escapeHtml(o.emotion||'—')+'</p></div>';
+      html += '<div class="fld"><label>身体与习惯</label><p>'+escapeHtml(o.body||'—')+'</p></div>';
+      if (o.question) {
+        html += '<div class="obs-q"><label>妈妈提问</label><p>'+escapeHtml(o.question)+'</p></div>';
+      }
+      if (o.advice) {
+        html += '<div class="obs-a"><label>爸爸的建议</label><p>'+escapeHtml(o.advice)+'</p></div>';
+      } else if (o.question) {
+        html += '<div style="color:#94a3b8;font-size:10px;margin-top:6px;font-style:italic;">等待爸爸回复...</div>';
+      }
+      html += '</div>';
+      if (!o.done && o.question) {
+        html += '<div class="obs-ft"><input id="ai'+o.id+'" placeholder="爸爸的建议..."><button class="btn btn-dad" onclick="addAdvice('+o.id+')">发送</button></div>';
+      }
+      if (o.done) {
+        html += '<div class="obs-ft" style="justify-content:flex-end;"><button class="btn btn-out" onclick="reopenObs('+o.id+')">重新提问</button></div>';
+      }
+      html += '</div>';
+    });
+  }
+
+  document.getElementById('page-obs').innerHTML = html;
+}
+
+// =============================================
+// RENDER WEEKLY PAGE
+// =============================================
+var WEEKLY = [
+  ['早晨 07:00-07:40',['语文课外阅读','英语听力','语文课外阅读','英语听力','语文课外阅读','自由阅读','自由阅读']],
+  ['下午 16:30-17:30',['学校作业','学校作业','学校作业','学校作业','学校作业','—','—']],
+  ['下午 17:30-18:15',['跳绳+跑步','体能','跳绳+球类','自由运动','球类','户外锻炼','休息']],
+  ['晚上 19:00-19:30',['数学课外(爸视频)','英语课外阅读','数学思维(爸视频)','英语课外阅读','数学课外(爸视频)','思维拓展(爸视频)','自由复习']],
+  ['晚上 19:30-20:00',['妈妈陪读','妈妈陪读','爸视频故事','妈妈陪读','爸视频故事','亲子共读','亲子共读']],
+  ['周六 上午',['—','—','—','—','—','课外练习巩固','—']],
+  ['周六 下午',['—','—','—','—','—','体育锻炼(爸视频)','—']],
+  ['周日 上午',['—','—','—','—','—','—','中国舞课']],
+  ['周日 下午',['—','—','—','—','—','—','自由/补充']]
+];
+
+function renderWeeklyPage() {
+  var days = ['周一','周二','周三','周四','周五','周六','周日'];
+  var html = '<div class="card"><h3>一周任务分配 &nbsp;<span style="font-size:10px;color:#94a3b8;font-weight:400;">粉=妈妈 蓝=爸爸 橙=双方</span></h3><div style="overflow-x:auto"><table>';
+  html += '<thead><tr><th style="text-align:left;">时间</th>';
+  days.forEach(function(d){ html += '<th>'+d+'</th>'; });
+  html += '</tr></thead><tbody>';
+  WEEKLY.forEach(function(row){
+    html += '<tr><td>'+row[0]+'</td>';
+    row[1].forEach(function(item){
+      var s = '';
+      if (item.indexOf('爸')>=0) s = 'background:#eff6ff;color:#3b82f6;border-radius:3px;font-weight:500;';
+      else if (item.indexOf('妈')>=0) s = 'background:#fef0f3;color:#e8788a;border-radius:3px;font-weight:500;';
+      else if (item==='—') s = 'color:#cbd5e1;';
+      html += '<td style="'+s+'">'+item+'</td>';
+    });
+    html += '</tr>';
+  });
+  html += '</tbody></table></div></div>';
+  document.getElementById('page-weekly').innerHTML = html;
+}
+
+// =============================================
+// RENDER LOG PAGE
+// =============================================
+function renderLogPage() {
+  if (LOG.length === 0) {
+    document.getElementById('page-log').innerHTML = '<div class="card"><div class="empty">暂无执行记录</div></div>';
+    return;
+  }
+  var html = '<ul class="timeline">';
+  LOG.slice().reverse().forEach(function(e){
+    html += '<li class="by-'+(e.by==='妈妈'?'mom':'dad')+'"><span class="ts">'+e.time+'</span><br><b>'+(e.by==='妈妈'?'妈妈':'爸爸')+'</b> '+e.action+'：<em>'+escapeHtml(e.what)+'</em>'+(e.cat?'（'+e.cat+'）':'')+(e.note?'<br><span style="font-size:10px;color:#94a3b8;">'+escapeHtml(e.note)+'</span>':'')+'</li>';
+  });
+  html += '</ul>';
+  document.getElementById('page-log').innerHTML = html;
+}
+
+// =============================================
+// RENDER MESSAGES PAGE (includes form)
+// =============================================
+function renderMsgsPage() {
+  var html = '';
+
+  // Message form
+  html += '<div class="card"><h3>爸妈留言板</h3>';
+  html += '<div class="row">';
+  html += '<div class="fg" style="flex:0.5;min-width:60px"><label>我是</label><select id="ma"><option value="妈妈">妈妈</option><option value="爸爸">爸爸</option></select></div>';
+  html += '<div class="fg" style="flex:3;min-width:150px"><label>留言</label><input id="mt" placeholder="分享观察到的小细节..."></div>';
+  html += '<button class="btn btn-pri" style="height:34px" onclick="sendMsg()">发送</button>';
+  html += '</div></div>';
+
+  // Message list
+  if (MSG.length === 0) {
+    html += '<div class="card"><div class="empty">还没有留言，开始沟通吧</div></div>';
+  } else {
+    MSG.slice().reverse().forEach(function(m){
+      html += '<div class="card" style="padding:10px 14px;"><div style="font-size:10px;font-weight:600;color:'+(m.author==='妈妈'?'#e8788a':'#3b82f6')+';">'+(m.author==='妈妈'?'妈妈':'爸爸')+'</div><div style="font-size:12px;margin-top:2px;">'+escapeHtml(m.text)+'</div><div style="font-size:9px;color:#94a3b8;">'+m.time+'</div></div>';
+    });
+  }
+
+  document.getElementById('page-msgs').innerHTML = html;
+}
+
+// =============================================
+// BUILD PAGE CONTAINERS
+// =============================================
+function buildPages() {
+  var html = '';
+  html += '<div class="page on" id="page-tasks"></div>';
+  html += '<div class="page" id="page-obs"></div>';
+  html += '<div class="page" id="page-weekly"></div>';
+  html += '<div class="page" id="page-log"></div>';
+  html += '<div class="page" id="page-msgs"></div>';
+  document.getElementById('pages').innerHTML = html;
+}
+
+// =============================================
+// TABS
+// =============================================
+var TAB_CFG = [
+  {id:'tasks',label:'任务看板'},
+  {id:'obs',label:'每日观察'},
+  {id:'weekly',label:'周计划'},
+  {id:'log',label:'执行日志'},
+  {id:'msgs',label:'留言板'}
+];
+
+function buildTabs() {
+  var html = '';
+  TAB_CFG.forEach(function(t){
+    html += '<div class="tab'+(t.id==='tasks'?' on':'')+'" data-tab="'+t.id+'" onclick="switchTab(\''+t.id+'\')">'+t.label+'</div>';
+  });
+  document.getElementById('tabs').innerHTML = html;
+}
+
+function switchTab(id) {
+  document.querySelectorAll('.tab').forEach(function(t){ t.classList.remove('on'); });
+  document.querySelectorAll('.page').forEach(function(p){ p.classList.remove('on'); });
+  var tab = document.querySelector('[data-tab="'+id+'"]');
+  if (tab) tab.classList.add('on');
+  var page = document.getElementById('page-'+id);
+  if (page) page.classList.add('on');
+}
+
+// =============================================
+// RENDER ALL
+// =============================================
+function renderAll() {
+  renderStats();
+  renderTasksPage();
+  renderObsPage();
+  renderWeeklyPage();
+  renderLogPage();
+  renderMsgsPage();
+}
+
+// =============================================
+// TASK ACTIONS
+// =============================================
+function addTask() {
+  var name = document.getElementById('ntn').value.trim();
+  if (!name) { alert('请输入任务名称'); return; }
+  TASKS.push({
+    id: nextTid++, name: name,
+    cat: document.getElementById('ntc').value,
+    diff: parseInt(document.getElementById('ntd').value),
+    role: document.getElementById('ntr').value,
+    freq: document.getElementById('ntf').value,
+    done: false, who: null,
+    remote: document.getElementById('ntm').value
+  });
+  addLog('妈妈','创建了新任务',name,document.getElementById('ntc').value);
+  document.getElementById('ntn').value = '';
+  saveAll(); renderAll();
+}
+
+function claim(id, who) {
+  var t = TASKS.find(function(x){return x.id===id;});
+  if (!t) return;
+  t.who = who; t.done = false;
+  addLog(who, '认领了任务', t.name, t.cat, who==='爸爸'?'远程认领，将通过'+t.remote+'方式参与':'');
+  saveAll(); renderAll();
+}
+
+function doneTask(id) {
+  var t = TASKS.find(function(x){return x.id===id;});
+  if (!t) return;
+  t.done = true;
+  var note = prompt('完成备注（可选）：', (t.who||'')+'确认完成');
+  addLog(t.who||'未知', '完成了任务', t.name, t.cat, note||'');
+  saveAll(); renderAll();
+}
+
+function reopenTask(id) {
+  var t = TASKS.find(function(x){return x.id===id;});
+  if (!t) return;
+  t.done = false;
+  addLog(t.who||'未知', '重新打开了任务', t.name, t.cat);
+  saveAll(); renderAll();
+}
+
+function delTask(id) {
+  var t = TASKS.find(function(x){return x.id===id;});
+  if (!t) return;
+  if (!confirm('确定删除"'+t.name+'"？')) return;
+  TASKS = TASKS.filter(function(x){return x.id!==id;});
+  addLog('系统', '删除了任务', t.name, t.cat);
+  saveAll(); renderAll();
+}
+
+function videoCall(id) {
+  var t = TASKS.find(function(x){return x.id===id;});
+  if (!t) return;
+  var time = prompt('预约视频辅导时间\n例如：今晚19:00-19:30', '今晚19:00-19:30');
+  if (!time) return;
+  addLog('爸爸', '预约了视频辅导', t.name+' ('+time+')', t.cat);
+  alert('已预约！在 '+time+' 视频连线辅导"'+t.name+'"');
+}
+
+// =============================================
+// OBSERVATION ACTIONS
+// =============================================
+function addObs() {
+  var date = document.getElementById('odate').value || TODAY;
+  var mood = document.getElementById('omood').value;
+  var title = document.getElementById('otitle').value.trim();
+  var study = document.getElementById('ostudy').value.trim();
+  var emotion = document.getElementById('oemotion').value.trim();
+  var body = document.getElementById('obody').value.trim();
+  var question = document.getElementById('oquestion').value.trim();
+  var urgent = document.getElementById('ourgent').value;
+  if (!title && !study && !question) { alert('请至少填写标题、学习表现或问题之一'); return; }
+
+  OBS.push({id:nextOid++,date:date,mood:mood,title:title||'每日观察',study:study,emotion:emotion,body:body,question:question,urgent:urgent,advice:'',done:false});
+  addLog('妈妈', '记录了每日观察', title||'日常记录', '观察日记');
+  if (question) { MSG.push({author:'妈妈',text:'关于"'+title+'"提问：'+question,time:TS()}); }
+  saveAll();
+  ['otitle','ostudy','oemotion','obody','oquestion'].forEach(function(id){document.getElementById(id).value='';});
+  renderAll();
+}
+
+function addAdvice(id) {
+  var input = document.getElementById('ai'+id);
+  if (!input) return;
+  var advice = input.value.trim();
+  if (!advice) { alert('请输入建议'); return; }
+  var o = OBS.find(function(x){return x.id===id;});
+  if (!o) return;
+  o.advice = advice; o.done = true;
+  addLog('爸爸', '针对问题给出了建议', o.title||'观察', '观察日记', advice);
+  MSG.push({author:'爸爸',text:'关于"'+o.title+'"的建议：'+advice,time:TS()});
+  saveAll(); renderAll();
+}
+
+function reopenObs(id) {
+  var o = OBS.find(function(x){return x.id===id;});
+  if (!o) return;
+  var q = prompt('想对爸爸补充什么问题？', o.question||'');
+  if (!q) return;
+  o.question = q; o.done = false; o.advice = '';
+  addLog('妈妈', '重新提问', o.title||'观察', '观察日记', q);
+  saveAll(); renderAll();
+}
+
+function setObsFilter(f) { obsFilter = f; renderObsPage(); }
+
+// =============================================
+// MESSAGE ACTIONS
+// =============================================
+function sendMsg() {
+  var author = document.getElementById('ma').value;
+  var text = document.getElementById('mt').value.trim();
+  if (!text) { alert('请输入留言'); return; }
+  MSG.push({author:author,text:text,time:TS()});
+  document.getElementById('mt').value = '';
+  addLog(author, '留言', text, '留言板');
+  saveAll(); renderAll();
+}
+
+// =============================================
+// LOG
+// =============================================
+function addLog(by, action, what, cat, note) {
+  LOG.push({by:by,action:action,what:what,cat:cat,note:note||'',time:TS()});
+  if (LOG.length > 200) LOG = LOG.slice(-200);
+  saveAll();
+}
+
+// =============================================
+// SYNC
+// =============================================
+function openSync() { document.getElementById('syncModal').classList.add('show'); }
+function closeSync() { document.getElementById('syncModal').classList.remove('show'); }
+
+function exportSync() {
+  var data = {TASKS:TASKS,OBS:OBS,LOG:LOG,MSG:MSG,nextTid:nextTid,nextOid:nextOid,ver:VER,time:TS()};
+  var code = btoa(encodeURIComponent(JSON.stringify(data)));
+  document.getElementById('syncOut').value = code;
+  document.getElementById('syncMsg').innerHTML = '<span style="color:#059669;">同步码已生成！复制上方文本发给爸爸/妈妈。</span>';
+}
+
+function importSync() {
+  var code = document.getElementById('syncIn').value.trim();
+  if (!code) { alert('请先粘贴同步码'); return; }
+  try {
+    var json = decodeURIComponent(atob(code));
+    var data = JSON.parse(json);
+    if (!data.TASKS || !data.OBS) throw new Error('格式错误');
+    localStorage.setItem('fv_backup', JSON.stringify({TASKS:TASKS,OBS:OBS,LOG:LOG,MSG:MSG}));
+    TASKS = data.TASKS; OBS = data.OBS; LOG = data.LOG||[]; MSG = data.MSG||[];
+    nextTid = data.nextTid; nextOid = data.nextOid;
+    TASKS = TASKS.filter(function(x){return CAT[x.cat];});
+    saveAll(); renderAll();
+    document.getElementById('syncMsg').innerHTML = '<span style="color:#059669;">导入成功！数据已更新，旧数据已备份。</span>';
+  } catch(e) {
+    document.getElementById('syncMsg').innerHTML = '<span style="color:#dc2626;">导入失败：同步码无效。</span>';
+  }
+}
+
+document.getElementById('syncModal').addEventListener('click',function(e){ if(e.target===this) closeSync(); });
+
+// =============================================
+// INIT
+// =============================================
+buildTabs();
+buildPages();
+renderAll();
+</script>
+</body>
+</html>
